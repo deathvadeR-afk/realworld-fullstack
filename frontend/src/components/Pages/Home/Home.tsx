@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Option } from '@hqoss/monads';
 import { getArticles, getFeed, getTags } from '../../../services/conduit';
 import { store } from '../../../state/store';
@@ -10,6 +11,17 @@ import { changeTab, loadTags, startLoadingTags } from './Home.slice';
 
 export function Home() {
   const { tags, selectedTab } = useStoreWithInitializer(({ home }) => home, load);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function onRefresh() {
+    setRefreshing(true);
+    try {
+      const multipleArticles = await getFeedOrGlobalArticles();
+      store.dispatch(loadArticles(multipleArticles));
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   return (
     <div className='home-page'>
@@ -22,6 +34,8 @@ export function Home() {
             tabs={buildTabsNames(selectedTab)}
             onPageChange={onPageChange}
             onTabChange={onTabChange}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
           />
         </div>
 
