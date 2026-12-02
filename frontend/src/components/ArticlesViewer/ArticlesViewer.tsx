@@ -14,18 +14,32 @@ export function ArticlesViewer({
   selectedTab,
   onPageChange,
   onTabChange,
+  onRefresh,
+  refreshing = false,
 }: {
   toggleClassName: string;
   tabs: string[];
   selectedTab: string;
   onPageChange?: (index: number) => void;
   onTabChange?: (tab: string) => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const { articles, articlesCount, currentPage } = useStore(({ articleViewer }) => articleViewer);
 
   return (
     <Fragment>
       <ArticlesTabSet {...{ tabs, selectedTab, toggleClassName, onTabChange }} />
+      {onRefresh && (
+        <button
+          type='button'
+          className='btn btn-sm btn-outline-secondary'
+          disabled={refreshing}
+          onClick={() => onRefresh()}
+        >
+          {refreshing ? 'Refreshing...' : 'Refresh'}
+        </button>
+      )}
       <ArticleList articles={articles} />
       <Pagination currentPage={currentPage} count={articlesCount} itemsPerPage={10} onPageChange={onPageChange} />
     </Fragment>

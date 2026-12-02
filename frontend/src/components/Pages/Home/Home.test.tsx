@@ -141,7 +141,7 @@ it('Should redirect to login on favorite if the user is not logged in', async ()
   });
 
   await act(async () => {
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Favorite' }));
     expect(store.getState().articleViewer.articles.unwrap()[0].isSubmitting).toBe(false);
   });
 
@@ -176,7 +176,7 @@ it('Should favorite article', async () => {
   });
 
   await act(async () => {
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Favorite' }));
     expect(store.getState().articleViewer.articles.unwrap()[0].isSubmitting).toBe(true);
   });
 
@@ -210,7 +210,7 @@ it('Should unfavorite article', async () => {
   });
 
   await act(async () => {
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Favorite' }));
     expect(store.getState().articleViewer.articles.unwrap()[0].isSubmitting).toBe(true);
   });
 
@@ -306,4 +306,132 @@ it('Should change tabs', async () => {
   expect(screen.getByText('# the real tag')).toHaveClass('active');
   expect(mockedGetArticles.mock.calls).toHaveLength(2);
   expect(mockedGetArticles.mock.calls[1][0]).toHaveProperty('tag', 'the real tag');
+});
+
+it('[QP-QTRW-21-1] Shows a Refresh button beside the article feed tabs', async () => {
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [defaultArticle],
+    articlesCount: 0,
+  });
+  mockedGetTags.mockResolvedValueOnce({ tags: [] });
+
+  await act(async () => {
+    await render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+  });
+
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
+});
+
+it('[QP-QTRW-21-2] Clicking Refresh reloads the article list without a full page reload', async () => {
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [defaultArticle],
+    articlesCount: 0,
+  });
+  mockedGetTags.mockResolvedValueOnce({ tags: [] });
+
+  let container: HTMLElement = document.body;
+  await act(async () => {
+    ({ container } = render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    ));
+  });
+  const homePage = container.querySelector('.home-page');
+
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [{ ...defaultArticle, title: 'Refreshed article' }],
+    articlesCount: 0,
+  });
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  });
+
+  expect(mockedGetArticles.mock.calls).toHaveLength(2);
+  expect(screen.getByText('Refreshed article')).toBeInTheDocument();
+  expect(container.querySelector('.home-page')).toBe(homePage);
+});
+
+it('[QP-QTRW-21-3] Refresh is disabled and reads Refreshing... while the reload runs', async () => {
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [defaultArticle],
+    articlesCount: 0,
+  });
+  mockedGetTags.mockResolvedValueOnce({ tags: [] });
+
+  await act(async () => {
+    await render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+  });
+
+  mockedGetArticles.mockReturnValueOnce(new Promise<never>(() => {}));
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  });
+
+  expect(screen.getByRole('button', { name: 'Refreshing...' })).toBeDisabled();
+});
+
+it('[QP-QTRW-21-4] Clicking Refresh while it is disabled starts no second article request', async () => {
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [defaultArticle],
+    articlesCount: 0,
+  });
+  mockedGetTags.mockResolvedValueOnce({ tags: [] });
+
+  await act(async () => {
+    await render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+  });
+
+  mockedGetArticles.mockReturnValueOnce(new Promise<never>(() => {}));
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  });
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refreshing...' }));
+  });
+
+  expect(mockedGetArticles.mock.calls).toHaveLength(2);
+});
+
+it('[QP-QTRW-21-5] Refresh is enabled and reads Refresh again when the reload finishes', async () => {
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [defaultArticle],
+    articlesCount: 0,
+  });
+  mockedGetTags.mockResolvedValueOnce({ tags: [] });
+
+  await act(async () => {
+    await render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    );
+  });
+
+  mockedGetArticles.mockResolvedValueOnce({
+    articles: [{ ...defaultArticle, title: 'Refreshed article' }],
+    articlesCount: 0,
+  });
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  });
+
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
 });
