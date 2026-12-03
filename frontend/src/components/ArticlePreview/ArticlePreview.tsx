@@ -2,6 +2,11 @@ import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { Article } from '../../types/article';
 
+export function estimateReadingTime(body: string): number {
+  const words = body.split(/\s+/).filter((word) => word.length > 0);
+  return words.length === 0 ? 0 : Math.max(1, Math.ceil(words.length / 200));
+}
+
 export function ArticlePreview({
   article: {
     createdAt,
@@ -11,6 +16,7 @@ export function ArticlePreview({
     title,
     description,
     tagList,
+    body,
     author: { image, username },
   },
   isSubmitting,
@@ -44,6 +50,7 @@ export function ArticlePreview({
       <a href={`/#/article/${slug}`} className='preview-link'>
         <h1>{title}</h1>
         <p>{description}</p>
+        <span className='reading-time'>{estimateReadingTime(body)} min read</span>
         <span>Read more...</span>
         <TagList tagList={tagList} />
       </a>
